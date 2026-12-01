@@ -1,0 +1,56 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Morse Heartbeat</title><style>*{margin:0;box-sizing:border-box}body{height:100vh;overflow:hidden;background:#140407;font-family:system-ui,sans-serif;color:#ffe4ef}canvas{position:fixed;inset:0}.brand{position:fixed;left:18px;top:12px;font-weight:800;letter-spacing:3px;color:#fff;z-index:3}h1{position:fixed;top:44px;left:0;right:0;text-align:center;font-size:clamp(18px,3.2vw,30px);z-index:3;text-shadow:0 0 14px #ff6b6b}#ui{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);width:min(620px,94%);background:#000a;border:1px solid #ff6b6b;border-radius:14px;padding:12px;z-index:3}#ui input{width:100%;margin:4px 0;padding:8px;border-radius:8px;border:1px solid #ff6b6b;background:#0008;color:#fff}#out{font-family:monospace;font-size:13px;white-space:pre-wrap;word-break:break-all;color:#ff6b6b;max-height:30vh;overflow:auto}#hint{font-size:12px;color:#caa}.credit{position:fixed;left:18px;bottom:6px;font-size:11px;color:#a98;z-index:3}</style></head><body><div class=brand>AMER KARIM</div><h1>Morse Heartbeat</h1><canvas id=c></canvas><div id=ui><div id=hint>Type a short message to send as a heartbeat.</div><input id=i1 placeholder="Message"><input id=i2 placeholder="" style="display:none"><div id=out></div></div><div class=credit>Turns words into Morse code and pulses it like a heartbeat. Runs forever, state saved. Same algorithm as the Python/C++/Go/Java/JS code in the repo.</div>
+<script>
+function code(c) {
+  let tb = ".-    -...  -.-.  -..   .     ..-.  --.   ....  ..    .---  -.-   .-..  --    -.    ---   .--.  --.-  .-.   ...   -     ..-   ...-  .--   -..-  -.--  --.. ";
+  let k = (c - 65);
+  let o = "";
+  for (let i = 0; i < 6; i++) {
+    let ch = tb.charCodeAt(((k * 6) + i));
+    if ((ch != 32)) {
+      o = (o + String.fromCharCode(ch));
+    }
+  }
+  return o;
+}
+function morse(t) {
+  let o = "";
+  for (let i = 0; i < t.length; i++) {
+    let c = t.charCodeAt(i);
+    if (((c >= 65) && (c <= 90))) {
+      o = ((o + code(c)) + " ");
+    } else if ((c == 32)) {
+      o = (o + "/ ");
+    }
+  }
+  return o;
+}
+function beats(m) {
+  let n = 0;
+  for (let i = 0; i < m.length; i++) {
+    let c = m.charCodeAt(i);
+    if ((c == 46)) {
+      n = (n + 1);
+    }
+    if ((c == 45)) {
+      n = (n + 3);
+    }
+  }
+  return n;
+}
+
+const c=document.getElementById('c'),g=c.getContext('2d');let W,H;function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener('resize',rs);
+const K='ak_morse_heartbeat',Q=new URLSearchParams(location.search);let S={};try{S=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}S.visits=(S.visits||0)+1;S.n=S.n||0;
+setInterval(()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}},2000);
+const i1=document.getElementById('i1'),i2=document.getElementById('i2'),out=document.getElementById('out');
+const SAMPLES=[["I LOVE YOU"], ["MISS YOU"], ["FOREVER"], ["GOOD NIGHT"]];let user=false,T=0,paused=false;
+function setIn(a,b){i1.value=a;i2.value=b||''}
+if(S.a!==undefined){setIn(S.a,S.b);user=true}else setIn(...SAMPLES[0]);
+function calc(){const a=i1.value,b=i2.value;S.a=a;S.b=b;try{out.textContent=(function(a,b){const m=morse(a.toUpperCase());return m+'\nBeat units: '+beats(m);})(a,b)}catch(e){out.textContent='...'}}
+i1.oninput=i2.oninput=()=>{user=true;calc()};calc();
+setInterval(()=>{if(!user&&!paused){S.n++;const s=SAMPLES[S.n%SAMPLES.length];setIn(...s);calc();delete S.a}},6000);
+let pulse=0;function frame(){g.fillStyle='rgba(20,4,7,.3)';g.fillRect(0,0,W,H);const m=morse(i1.value.toUpperCase());const seq=[];for(const ch of m){if(ch=='.')seq.push(6);else if(ch=='-')seq.push(18);else seq.push(-8)}const L=seq.reduce((a,b)=>a+Math.abs(b)+4,0)||1;const t=(T*.8)%L;let acc=0,on=false;for(const s of seq){const len=Math.abs(s)+4;if(t>=acc&&t<acc+Math.abs(s)&&s>0){on=true}acc+=len}pulse+=((on?1:0)-pulse)*.25;const r=40+pulse*50;g.fillStyle='rgba(255,90,110,'+(.25+.6*pulse)+')';g.beginPath();g.arc(W/2,H*.38,r,0,7);g.fill();g.strokeStyle='#ff6b6b';g.lineWidth=2;g.beginPath();for(let x=0;x<W;x+=4){const ph=(x+T*3)%260;let y=H*.38+80;if(ph<20)y-=ph*1.2;else if(ph<40)y+=(ph-20)*2-20;else if(ph<50)y-=(50-ph)*1.5;g.lineTo(x,y)}g.stroke()}
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(!paused)requestAnimationFrame(F)});
+function F(){if(paused)return;T++;try{frame()}catch(e){}requestAnimationFrame(F)}
+if(Q.get('warm'))for(let i=0;i<+Q.get('warm');i++){T++;try{frame()}catch(e){}}
+F();
+</script></body></html>
